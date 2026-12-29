@@ -23,3 +23,7 @@ export function mapLandmarkToScreen(normX, normY) {
         y: mappedNormY * window.innerHeight
     };
 }
+
+export function getPinchThreshold(handSizePx) {
+    return Math.max(CONFIG.minPinchThresholdPx, handSizePx * CONFIG.pinchThresholdScale);
+}
