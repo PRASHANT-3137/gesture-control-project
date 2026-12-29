@@ -157,8 +157,13 @@ async def background_loop():
             print("Background loop error:", e)
         await asyncio.sleep(interval)
 
-
+active_client=None
 async def handle_connection(websocket):
+    global active_client
+    if active_client is not None:
+        await websocket.close(1013, "Another client is connected")
+        return
+    active_client = websocket
     print("Browser connected!")
     try:
         async for message in websocket:
@@ -176,6 +181,7 @@ async def handle_connection(websocket):
     finally:
         end_drag()  # never leave the mouse button stuck down
         print("Browser disconnected.")
+        active_client=None
 
 
 async def main():
