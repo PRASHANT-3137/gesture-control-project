@@ -17,7 +17,8 @@ Webcam → 21 hand landmarks → gesture → smoothing → WebSocket → mouse a
 | Pinch thumb and middle finger, then release | Right click |
 | Raise index and middle fingers, move up or down | Scroll |
 | Make a fist and move | Drag and drop |
-| Press **G** on the keyboard | Pause or resume |
+| Press **G** on the keyboard | Pause or resume (page focused) |
+| Press **Ctrl + Alt + P** | Pause or resume from any app |
 
 ## Features
 
@@ -28,6 +29,8 @@ Webcam → 21 hand landmarks → gesture → smoothing → WebSocket → mouse a
 - Click sound with a mute button
 - Test area for clicks, toggle, drag and scroll
 - Automatic retry if the hand-tracking model fails to load
+- Keeps tracking while the browser is minimised
+- Global pause hotkey
 
 ## Requirements
 
@@ -73,12 +76,14 @@ You can use Live Server instead of step 4, as long as it runs on port 5500. Open
 - Click once on the page to enable sound.
 - Press **Calibrate**, then hold your thumb and index finger together until it says **Done**.
 - Use **−** and **+** to make the cursor steadier or quicker.
-- Keep the browser window visible, as tracking may stop when it is minimised.
+- You can minimise the browser while you use other apps.
 
 ## Safety
 
 - Move the mouse to the **top-left corner** of the screen to pause mouse control.
 - **G** pauses gestures, but only while the browser page has keyboard focus.
+- **Ctrl + Alt + P** pauses from any app. The page badge does not show this; check the server terminal.
+- Only one page can control the mouse at a time.
 - The server accepts web pages only from `localhost:5500` and `127.0.0.1:5500`.
 - Press **Ctrl+C** in the server terminal to stop it.
 
@@ -91,7 +96,15 @@ backend/
 frontend/
   index.html          Page structure
   style.css           Appearance
-  script.js           Camera, gestures and backend connection
+  js/
+    main.js           Entry point and frame loop
+    camera.js         MediaPipe and webcam setup
+    gestures.js       Gesture classification
+    actions.js        Click, scroll, hover and drag
+    drawing.js        Hand skeleton and badges
+    ui.js             Status, calibration and test controls
+    bridge.js         Backend connection
+    (config, state, filter, geometry, sound)
 ```
 
 ## Limitations
