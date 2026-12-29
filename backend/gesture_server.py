@@ -4,6 +4,7 @@ import time
 
 import pyautogui
 import websockets
+from pynput import keyboard
 
 # ---------- Settings ----------
 pyautogui.PAUSE = 0          # remove pyautogui's default 0.1s delay after each call
@@ -33,6 +34,13 @@ applied = None               # last position actually applied
 dragging = False
 last_drag_time = 0.0
 failsafe_active = False
+paused = False
+
+
+def toggle_pause():
+    global paused
+    paused = not paused
+    print("PAUSED" if paused else "RESUMED")
 
 
 def to_pixels(x_norm, y_norm):
@@ -83,6 +91,9 @@ def end_drag():
 
 async def handle_gesture(data):
     global target, dragging, last_drag_time
+
+    if paused:
+        return
 
     try:
         gesture_type = data.get("type")
@@ -147,9 +158,13 @@ async def handle_gesture(data):
 async def background_loop():
     """Applies only the newest cursor position at a fixed rate, and releases
     the mouse button if drag messages stop arriving."""
+    global target, applied
     interval = 1.0 / LOOP_HZ
     while True:
         try:
+            if paused:
+                target = applied = None   # no cursor jump on resume
+                end_drag()
             apply_target()
             if dragging and time.monotonic() - last_drag_time > DRAG_TIMEOUT:
                 end_drag()
@@ -186,6 +201,8 @@ async def handle_connection(websocket):
 
 async def main():
     print(f"Gesture WebSocket server starting on ws://{HOST}:{PORT} ...")
+    keyboard.GlobalHotKeys({"<ctrl>+<alt>+p": toggle_pause}).start()
+    print("Press Ctrl+Alt+P to pause or resume")
     background = asyncio.create_task(background_loop())   # keep a reference so it isn't garbage-collected
     try:
         async with websockets.serve(handle_connection, HOST, PORT, origins=ALLOWED_ORIGINS):
