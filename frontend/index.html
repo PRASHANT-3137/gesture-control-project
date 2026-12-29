@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VisionCursor - Hand Gesture Mouse Replacement (CV Core)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="workbench-shell">
+        <!-- Instrument Topbar -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                    </svg>
+                </div>
+                <div class="brand-meta">
+                    <h1 class="brand-title">VisionCursor</h1>
+                    <span class="brand-tag">Optical Hand Mouse</span>
+                </div>
+            </div>
+
+            <div class="telemetry-strip">
+                <div id="status-label" data-tone="idle" role="status" aria-live="polite">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="status-text">Initializing MediaPipe...</span>
+                </div>
+                <span id="badge-backend" class="tele-badge">Bridge: Offline</span>
+                <span id="badge-control" class="tele-badge is-ok">Control: Active</span>
+                <button id="btn-mute" class="test-btn" type="button" style="width:auto">Sound: On</button>
+                <button id="btn-retry" class="test-btn" type="button" style="width:auto; display:none">Retry</button>
+                <button id="btn-less" class="test-btn" type="button" style="width:auto">−</button>
+                <span id="response-value" class="tele-badge">Response: 1.2</span>
+                <button id="btn-more" class="test-btn" type="button" style="width:auto">+</button>
+                <button id="btn-calibrate" class="test-btn" type="button" style="width:auto">Calibrate</button>
+            </div>
+        </header>
+
+        <!-- Main Workbench -->
+        <main class="workbench">
+            <!-- Left: Optical Camera Stage + Compact Gesture Legend -->
+            <section class="panel camera-panel" aria-label="Camera feed and gesture guide">
+                <div>
+                    <div class="panel-head">
+                        <h2 class="panel-title">Optical Tracking Feed</h2>
+                        <span class="panel-chip">Mirrored · 21 Landmarks</span>
+                    </div>
+
+                    <div class="stage-frame">
+                        <div id="video-container" data-state="idle">
+                            <video id="webcam-video" autoplay playsinline muted></video>
+                            <canvas id="output-canvas"></canvas>
+                            <div class="viewfinder-hud" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gesture Guide -->
+                <div id="hint-label" aria-label="Gesture reference guide">
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-coral" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="9" cy="12" r="4" />
+                                <path d="M15 6l4 6-4 6" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Index Pinch</span>
+                            <span class="gesture-desc">Left Click</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-purple" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="15" cy="12" r="4" />
+                                <path d="M9 6L5 12l4 6" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Mid Pinch</span>
+                            <span class="gesture-desc">Right Click</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-sky" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Two Fingers</span>
+                            <span class="gesture-desc">Scroll</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-amber" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="6" y="7" width="12" height="11" rx="4" />
+                                <path d="M9 11h6" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Closed Fist</span>
+                            <span class="gesture-desc">Hold &amp; Drag</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-key" aria-hidden="true">G</span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Key G</span>
+                            <span class="gesture-desc">Pause / Run</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Calibration & Interaction Sandbox -->
+            <aside id="test-controls" class="panel" aria-label="Interactive test controls">
+                <div class="panel-head">
+                    <h2 class="panel-title">Test Sandbox</h2>
+                    <button id="btn-reset" class="test-btn" type="button" style="width:auto">Reset</button>
+                </div>
+
+                <!-- Group 1: Clicks & Toggle -->
+                <div class="control-section">
+                    <span class="section-label">Click &amp; State</span>
+                    <div class="click-pair">
+                        <button id="btn-counter" class="test-btn" type="button">
+                            <span class="btn-label">
+                                <span>Left</span>
+                                <span class="btn-sub">Pinch</span>
+                            </span>
+                            <span class="btn-count">0</span>
+                        </button>
+
+                        <button id="btn-right" class="test-btn" type="button">
+                            <span class="btn-label">
+                                <span>Right</span>
+                                <span class="btn-sub">Mid Pinch</span>
+                            </span>
+                            <span class="btn-count">0</span>
+                        </button>
+                    </div>
+
+                    <button id="btn-toggle" class="test-btn" type="button">
+                        <span class="btn-label">
+                            <span>Toggle Switch</span>
+                            <span class="btn-sub">Left click to latch</span>
+                        </span>
+                        <span class="toggle-pill">OFF</span>
+                    </button>
+                </div>
+
+                <!-- Group 2: Drag Pad -->
+                <div class="control-section">
+                    <span class="section-label">Drag Calibration</span>
+                    <div class="drag-well">
+                        <div id="drag-box">
+                            <span class="drag-box-inner">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                    <circle cx="5" cy="4" r="1.3" />
+                                    <circle cx="11" cy="4" r="1.3" />
+                                    <circle cx="5" cy="8" r="1.3" />
+                                    <circle cx="11" cy="8" r="1.3" />
+                                    <circle cx="5" cy="12" r="1.3" />
+                                    <circle cx="11" cy="12" r="1.3" />
+                                </svg>
+                                <span>Drag Target</span>
+                            </span>
+                            <span class="drag-hint-tag">Fist to Grab</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 3: Scroll Feed -->
+                <div class="control-section">
+                    <span class="section-label">Scroll Target</span>
+                    <div id="test-scroll-area" tabindex="0" aria-label="Scrollable test items">
+                        <div class="scroll-item"><span>Scroll Item 1</span><span class="scroll-idx">#01</span></div>
+                        <div class="scroll-item"><span>Scroll Item 2</span><span class="scroll-idx">#02</span></div>
+                        <div class="scroll-item"><span>Scroll Item 3</span><span class="scroll-idx">#03</span></div>
+                        <div class="scroll-item"><span>Scroll Item 4</span><span class="scroll-idx">#04</span></div>
+                        <div class="scroll-item"><span>Scroll Item 5</span><span class="scroll-idx">#05</span></div>
+                        <div class="scroll-item"><span>Scroll Item 6</span><span class="scroll-idx">#06</span></div>
+                        <div class="scroll-item"><span>Scroll Item 7</span><span class="scroll-idx">#07</span></div>
+                        <div class="scroll-item"><span>Scroll Item 8</span><span class="scroll-idx">#08</span></div>
+                        <div class="scroll-item"><span>Scroll Item 9</span><span class="scroll-idx">#09</span></div>
+                        <div class="scroll-item"><span>Scroll Item 10</span><span class="scroll-idx">#10</span></div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Virtual Screen Cursor -->
+    <div id="cursor" aria-hidden="true"></div>
+
+    <!-- ==========================================================================
+       COMPUTER VISION & GESTURE PIPELINE (MediaPipe Tasks Vision 0.10.0)
+       ========================================================================== -->
+    <script type="module" src="js/main.js"></script>
+
+</body>
+
+</html>
