@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VisionCursor Recorder</title>
+<style>
+  body { font-family: sans-serif; background: #111; color: #eee; text-align: center; }
+  video { width: 640px; max-width: 100%; transform: scaleX(-1); }
+  button, input { font-size: 16px; margin: 4px; padding: 8px 14px; }
+</style>
+</head>
+<body>
+<h2>Gesture Recorder</h2>
+<p>Name: <input id="person" placeholder="e.g. prashant"></p>
+<div id="buttons"></div>
+<h3 id="status">Loading...</h3>
+<video id="video" autoplay playsinline muted></video>
+<p id="counts"></p>
+<button id="save">Download CSV</button>
+
+<script type="module">
+import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/vision_bundle.js";
+
+const LABELS = ["open", "left_pinch", "right_pinch", "fist", "other"];
+const PER_RUN = 170;      // samples per click
+const GAP_MS = 100;       // 10 samples per second
+const $ = id => document.getElementById(id);
+const video = $("video");
+const rows = [];
+const counts = Object.fromEntries(LABELS.map(l => [l, 0]));
+let job = null, lastSaved = 0, lastTime = -1, unsaved = false;
+
+for (const label of LABELS) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => start(label);
+    $("buttons").appendChild(b);
+}
+
+function start(label) {
+    const person = $("person").value.trim().replace(/[^\w-]/g, "");
+    if (!person) return alert("Type your name first");
+    if (job) return;
+    job = { label, person, run: Date.now(), n: 0, from: performance.now() + 3000 };
+}
+
+function showCounts() {
+    $("counts").textContent = LABELS.map(l => `${l}: ${counts[l]}`).join("  |  ");
+}
+
+function loop(landmarker) {
+    const now = performance.now();
+    if (video.currentTime !== lastTime) {
+        lastTime = video.currentTime;
+        const hand = landmarker.detectForVideo(video, now).landmarks[0];
+        if (job && now < job.from) {
+            $("status").textContent = `${job.label}: get ready ${Math.ceil((job.from - now) / 1000)}`;
+        } else if (job) {
+            $("status").textContent = hand ? `${job.label}: ${job.n}/${PER_RUN}` : "Show your hand";
+            if (hand && now - lastSaved >= GAP_MS) {
+                lastSaved = now;
+                rows.push([job.person, job.label, job.run, video.videoWidth, video.videoHeight,
+                    ...hand.flatMap(p => [p.x, p.y, p.z].map(v => v.toFixed(5)))]);
+                job.n++;
+                counts[job.label]++;
+                unsaved = true;
+                showCounts();
+                if (job.n >= PER_RUN) { job = null; $("status").textContent = "Done. Pick the next one"; }
+            }
+        }
+    }
+    requestAnimationFrame(() => loop(landmarker));
+}
+
+$("save").onclick = () => {
+    if (!rows.length) return alert("Nothing recorded yet");
+    const header = ["person", "label", "run", "width", "height"];
+    for (let i = 0; i < 21; i++) header.push(`x${i}`, `y${i}`, `z${i}`);
+    const csv = [header, ...rows].map(r => r.join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `gestures_${rows[0][0]}_${Date.now()}.csv`;
+    a.click();
+    unsaved = false;
+};
+
+window.onbeforeunload = e => { if (unsaved) e.preventDefault(); };
+
+try {
+    const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm");
+    const landmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
+        runningMode: "VIDEO",
+        numHands: 1
+    });
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    await video.play();
+    $("status").textContent = "Ready";
+    showCounts();
+    loop(landmarker);
+} catch (err) {
+    $("status").textContent = `Error: ${err.message}`;
+}
+</script>
+</body>
+</html>
