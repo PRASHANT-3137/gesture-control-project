@@ -127,7 +127,13 @@ async def handle_gesture(data):
                 if direction not in ("up", "down"):
                     print("Unknown scroll direction:", direction)
                     return
-                amount = SCROLL_AMOUNT if direction == "up" else -SCROLL_AMOUNT
+                speed = data.get("speed", 1)
+                if not isinstance(speed, (int, float)):
+                    speed = 1
+                speed = max(1, min(3, speed))
+                amount = int(SCROLL_AMOUNT * speed)
+                if direction == "down":
+                    amount = -amount
                 if guarded(pyautogui.scroll, amount):
                     print(f"Scroll: {direction}")
 

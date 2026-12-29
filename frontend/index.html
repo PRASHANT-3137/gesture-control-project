@@ -7,68 +7,204 @@
     <title>VisionCursor - Hand Gesture Mouse Replacement (CV Core)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
     <style>
         /* ==========================================================================
-           CORE LAYOUT & DESIGN TOKENS
-           Vertical stack: status label -> camera -> test controls. Hint pill at bottom.
+           VISIONCURSOR OPTICAL WORKBENCH — DESIGN TOKENS
            ========================================================================== */
         :root {
-            --bg-color: #07090e;
-            --card-bg: rgba(15, 23, 42, 0.85);
-            --cyan: #00f0ff;
-            --cyan-glow: rgba(0, 240, 255, 0.4);
-            --red: #ef4444;
-            --purple: #a855f7;
-            --green: #10b981;
-            --amber: #f59e0b;
-            --font-ui: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
+            --bg-canvas: #0b0d11;
+            --bg-dot: rgba(255, 255, 255, 0.055);
+            --surface-1: #12151c;
+            --surface-2: #181c25;
+            --surface-3: #1f2430;
+            --surface-hover: #252b39;
+
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+
+            --ink-primary: #f3f4f6;
+            --ink-secondary: #b4bcc8;
+            --ink-muted: #8e97a6;
+            --ink-dark: #091210;
+
+            --green: #2ee6a6;
+            --green-soft: rgba(46, 230, 166, 0.12);
+            --green-border: rgba(46, 230, 166, 0.42);
+            --green-glow: rgba(46, 230, 166, 0.25);
+
+            --coral: #ff5c5c;
+            --coral-soft: rgba(255, 92, 92, 0.14);
+            --coral-border: rgba(255, 92, 92, 0.48);
+
+            --purple: #a78bfa;
+            --purple-soft: rgba(167, 139, 250, 0.14);
+            --purple-border: rgba(167, 139, 250, 0.48);
+
+            --amber: #ffb020;
+            --amber-soft: rgba(255, 176, 32, 0.12);
+            --amber-soft-hover: rgba(255, 176, 32, 0.2);
+            --amber-border: rgba(255, 176, 32, 0.5);
+
+            --sky: #38bdf8;
+            --sky-soft: rgba(56, 189, 248, 0.14);
+
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 7px;
+
+            --shadow-panel: 0 14px 32px rgba(0, 0, 0, 0.42);
+            --font-ui: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'IBM Plex Mono', monospace;
         }
 
-        * {
+        /* ==========================================================================
+           BASE & ARCHITECTURAL DOT-MATRIX CANVAS
+           ========================================================================== */
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
 
         body {
-            background-color: var(--bg-color);
-            color: #ffffff;
-            font-family: var(--font-ui);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;   /* content starts at the top, no overlap */
             min-height: 100vh;
-            overflow-x: hidden;
-            padding: 24px;
-            padding-bottom: 100px;         /* keeps content clear of the hint pill */
+            background-color: var(--bg-canvas);
             background-image:
-                radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.06) 0%, transparent 40%),
-                radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.06) 0%, transparent 40%);
+                radial-gradient(circle at 18% 0%, rgba(46, 230, 166, 0.06) 0%, transparent 42%),
+                radial-gradient(circle at 85% 100%, rgba(167, 139, 250, 0.06) 0%, transparent 45%),
+                radial-gradient(var(--bg-dot) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 22px 22px;
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            line-height: 1.4;
+            overflow-x: hidden;
+            padding: 14px 20px 20px;
         }
 
-        /* Telemetry status label: in normal flow, above the camera */
-        #status-label {
-            position: relative;
-            margin-bottom: 16px;
-            max-width: 100%;
-            padding: 10px 18px;
-            background: var(--card-bg);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(0, 240, 255, 0.4);
-            border-radius: 10px;
-            color: var(--cyan);
-            font-size: 0.9rem;
-            font-weight: 600;
-            font-family: var(--font-mono);
-            letter-spacing: 0.5px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        .workbench-shell {
+            width: 100%;
+            max-width: 1220px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* ==========================================================================
+           COMPACT INSTRUMENT HEADER & TELEMETRY STRIP
+           ========================================================================== */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 18px;
+            padding: 10px 16px;
+            background: var(--surface-1);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-panel), var(--highlight-top);
+        }
+
+        .brand {
             display: flex;
             align-items: center;
+            gap: 11px;
+        }
+
+        .brand-emblem {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--green-soft);
+            border: 1px solid var(--green-border);
+            color: var(--green);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .brand-emblem svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .brand-meta {
+            display: flex;
+            align-items: baseline;
             gap: 10px;
-            z-index: 20;
+            flex-wrap: wrap;
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--ink-primary);
+        }
+
+        .brand-tag {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--ink-muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        /* Status Bar & Live Badges */
+        .telemetry-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+        }
+
+        #status-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 6px 12px;
+            max-width: 100%;
+            background: var(--surface-2);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--ink-primary);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        #status-label[data-tone="tracking"] {
+            border-color: var(--green-border);
+        }
+
+        #status-label[data-tone="click"] {
+            border-color: var(--coral-border);
+        }
+
+        #status-label[data-tone="right-click"] {
+            border-color: var(--purple-border);
+        }
+
+        #status-label[data-tone="drag"] {
+            border-color: var(--amber-border);
+        }
+
+        #status-label[data-tone="scroll"] {
+            border-color: rgba(56, 189, 248, 0.5);
+        }
+
+        #status-label[data-tone="warn"] {
+            border-color: var(--amber-border);
         }
 
         #status-text {
@@ -80,29 +216,195 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: var(--cyan);
-            box-shadow: 0 0 10px var(--cyan);
-            animation: pulse-dot 1.5s infinite;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse-dot 1.8s ease-in-out infinite;
+        }
+
+        #status-label[data-tone="click"] .status-dot {
+            background: var(--coral);
+            box-shadow: 0 0 8px var(--coral);
+        }
+
+        #status-label[data-tone="right-click"] .status-dot {
+            background: var(--purple);
+            box-shadow: 0 0 8px var(--purple);
+        }
+
+        #status-label[data-tone="drag"] .status-dot,
+        #status-label[data-tone="warn"] .status-dot {
+            background: var(--amber);
+            box-shadow: 0 0 8px var(--amber);
+        }
+
+        #status-label[data-tone="scroll"] .status-dot {
+            background: var(--sky);
+            box-shadow: 0 0 8px var(--sky);
+        }
+
+        #status-label[data-tone="idle"] .status-dot {
+            background: var(--ink-muted);
+            box-shadow: none;
+            animation: none;
         }
 
         @keyframes pulse-dot {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(0.85); }
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.45;
+                transform: scale(0.82);
+            }
         }
 
-        /* Video & canvas container: shrinks on small windows, keeps camera aspect ratio */
+        .tele-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            white-space: nowrap;
+        }
+
+        .tele-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ink-muted);
+        }
+
+        .tele-badge.is-ok {
+            color: var(--green);
+            border-color: var(--green-border);
+            background: var(--green-soft);
+        }
+
+        .tele-badge.is-ok::before {
+            background: var(--green);
+        }
+
+        .tele-badge.is-paused {
+            color: var(--amber);
+            border-color: var(--amber-border);
+            background: var(--amber-soft);
+        }
+
+        .tele-badge.is-paused::before {
+            background: var(--amber);
+        }
+
+        /* ==========================================================================
+           MAIN WORKBENCH GRID (LAPTOP-OPTIMIZED: CAMERA LEFT + CONTROLS RIGHT)
+           ========================================================================== */
+        .workbench {
+            display: grid;
+            grid-template-columns: minmax(0, 1.38fr) minmax(320px, 390px);
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .panel {
+            background: var(--surface-1);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-panel), var(--highlight-top);
+            padding: 14px 16px;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .panel-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-secondary);
+        }
+
+        .panel-chip {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--ink-muted);
+            padding: 2px 8px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+        }
+
+        /* ==========================================================================
+           OPTICAL CAMERA STAGE & VIEWPORT
+           ========================================================================== */
+        .camera-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .stage-frame {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #080a0e;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 8px;
+        }
+
+        /* Width capped so 4:3 feed + legend fit on a laptop screen without breaking aspect-ratio */
         #video-container {
             position: relative;
-            width: 640px;
-            max-width: 100%;
+            width: min(100%, 580px);
             height: auto;
-            aspect-ratio: 4 / 3;           /* updated from the real camera size at runtime */
-            background: #111827;
-            border: 2px solid rgba(0, 240, 255, 0.25);
-            border-radius: 16px;
+            aspect-ratio: 4 / 3;
+            background: var(--surface-2);
+            border: 1.5px solid var(--border-strong);
+            border-radius: var(--radius-sm);
             overflow: hidden;
-            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.15);
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #video-container[data-state="move"] {
+            border-color: var(--green-border);
+            box-shadow: 0 0 0 1px var(--green-soft), 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        #video-container[data-state="click"] {
+            border-color: var(--coral-border);
+            box-shadow: 0 0 0 1px var(--coral-soft), 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        #video-container[data-state="right-click"] {
+            border-color: var(--purple-border);
+            box-shadow: 0 0 0 1px var(--purple-soft), 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        #video-container[data-state="drag"] {
+            border-color: var(--amber-border);
+            box-shadow: 0 0 0 1px var(--amber-soft), 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        #video-container[data-state="scroll"] {
+            border-color: rgba(56, 189, 248, 0.5);
+            box-shadow: 0 0 0 1px var(--sky-soft), 0 12px 28px rgba(0, 0, 0, 0.5);
         }
 
         /* Mirrored video feed */
@@ -116,7 +418,7 @@
             transform: scaleX(-1);
         }
 
-        /* Landmark overlay canvas */
+        /* Landmark overlay canvas aligned identically over the video */
         #output-canvas {
             position: absolute;
             top: 0;
@@ -127,114 +429,367 @@
             pointer-events: none;
         }
 
-        /* Interactive gesture testing section below the camera */
-        #test-controls {
-            margin-top: 24px;
+        /* Subtle non-interactive viewfinder corner ticks */
+        .viewfinder-hud {
+            position: absolute;
+            inset: 10px;
+            z-index: 12;
+            pointer-events: none;
+            background:
+                linear-gradient(to right, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 0 0 / 100% 1.5px no-repeat,
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 0 0 / 1.5px 100% no-repeat,
+                linear-gradient(to left, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 100% 0 / 100% 1.5px no-repeat,
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 100% 0 / 1.5px 100% no-repeat,
+                linear-gradient(to right, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 0 100% / 100% 1.5px no-repeat,
+                linear-gradient(to top, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 0 100% / 1.5px 100% no-repeat,
+                linear-gradient(to left, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 100% 100% / 100% 1.5px no-repeat,
+                linear-gradient(to top, rgba(255, 255, 255, 0.45) 12px, transparent 12px) 100% 100% / 1.5px 100% no-repeat;
+            opacity: 0.45;
+        }
+
+        /* ==========================================================================
+           COMPACT GESTURE LEGEND (IN-FLOW UNDER CAMERA)
+           ========================================================================== */
+        #hint-label {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .gesture-card {
             display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            justify-content: center;
-            width: 640px;
-            max-width: 100%;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            min-width: 0;
+        }
+
+        .gesture-glyph {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            background: var(--surface-3);
+            color: var(--ink-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .gesture-glyph svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .gesture-glyph.is-coral {
+            color: var(--coral);
+            background: var(--coral-soft);
+            border-color: var(--coral-border);
+        }
+
+        .gesture-glyph.is-purple {
+            color: var(--purple);
+            background: var(--purple-soft);
+            border-color: var(--purple-border);
+        }
+
+        .gesture-glyph.is-sky {
+            color: var(--sky);
+            background: var(--sky-soft);
+            border-color: rgba(56, 189, 248, 0.42);
+        }
+
+        .gesture-glyph.is-amber {
+            color: var(--amber);
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+        }
+
+        .gesture-glyph.is-key {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--green);
+            background: var(--green-soft);
+            border-color: var(--green-border);
+        }
+
+        .gesture-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .gesture-name {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--ink-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .gesture-desc {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--ink-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ==========================================================================
+           INTERACTIVE CALIBRATION SIDE PANEL (TEST CONTROLS)
+           ========================================================================== */
+        #test-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
             z-index: 20;
         }
 
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .section-label {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-muted);
+        }
+
+        .click-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
         .test-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #ffffff;
-            padding: 10px 20px;
-            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            min-height: 44px;
+            padding: 9px 12px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--ink-primary);
             font-family: var(--font-ui);
-            font-size: 0.9rem;
+            font-size: 0.86rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s ease;
-            outline: none;
+            transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
         }
 
         .test-btn:hover {
-            background: rgba(0, 240, 255, 0.15);
-            border-color: var(--cyan);
-            box-shadow: 0 0 15px var(--cyan-glow);
-            transform: translateY(-2px);
+            background: var(--surface-hover);
+            border-color: var(--green-border);
+            transform: translateY(-1px);
         }
 
         .test-btn:active {
-            transform: scale(0.96);
-            background: var(--cyan);
-            color: #000;
+            transform: scale(0.98);
         }
 
-        /* Draggable test box */
+        .test-btn:focus-visible,
+        #test-scroll-area:focus-visible {
+            outline: 2px solid var(--green);
+            outline-offset: 2px;
+        }
+
+        .btn-label {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.2;
+            text-align: left;
+        }
+
+        .btn-sub {
+            font-family: var(--font-mono);
+            font-size: 0.66rem;
+            font-weight: 400;
+            color: var(--ink-muted);
+        }
+
+        .btn-count {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            padding: 3px 8px;
+            border-radius: 5px;
+            background: var(--surface-3);
+            color: var(--ink-primary);
+            border: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+        }
+
+        #btn-counter:hover .btn-count {
+            color: var(--coral);
+            border-color: var(--coral-border);
+            background: var(--coral-soft);
+        }
+
+        #btn-right.is-triggered {
+            border-color: var(--purple);
+            box-shadow: 0 0 18px var(--purple-soft);
+        }
+
+        #btn-right:hover .btn-count,
+        #btn-right.is-triggered .btn-count {
+            color: var(--purple);
+            border-color: var(--purple-border);
+            background: var(--purple-soft);
+        }
+
+        /* Toggle Switch Button */
+        .toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: var(--surface-3);
+            color: var(--ink-muted);
+            border: 1px solid var(--border-subtle);
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .toggle-pill::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ink-muted);
+        }
+
+        #btn-toggle.is-on {
+            border-color: var(--green-border);
+            background: var(--green-soft);
+        }
+
+        #btn-toggle.is-on .toggle-pill {
+            background: var(--green);
+            color: var(--ink-dark);
+            border-color: transparent;
+        }
+
+        #btn-toggle.is-on .toggle-pill::before {
+            background: var(--ink-dark);
+        }
+
+        /* Drag Calibration Zone */
+        .drag-well {
+            padding: 10px;
+            background-color: #0d1016;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 12px 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+        }
+
         #drag-box {
-            background: rgba(245, 158, 11, 0.12);
-            border: 2px dashed rgba(245, 158, 11, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-height: 46px;
+            padding: 10px 14px;
+            background: var(--amber-soft);
+            border: 1.5px dashed var(--amber-border);
+            border-radius: var(--radius-sm);
             color: var(--amber);
-            padding: 10px 20px;
-            border-radius: 8px;
             font-family: var(--font-ui);
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 600;
             cursor: grab;
             user-select: none;
             touch-action: none;
-            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+            transition: background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
         }
 
         #drag-box:hover {
-            background: rgba(245, 158, 11, 0.22);
-            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+            background: var(--amber-soft-hover);
+            box-shadow: 0 0 16px rgba(255, 176, 32, 0.22);
         }
 
-        /* Scrollable area for testing */
+        #drag-box.is-dragging {
+            cursor: grabbing;
+            border-style: solid;
+            border-color: var(--amber);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 176, 32, 0.35);
+        }
+
+        .drag-box-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .drag-hint-tag {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 500;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+
+        /* Scroll Calibration Area */
         #test-scroll-area {
             width: 100%;
-            height: 120px;
+            height: 158px;
             overflow-y: auto;
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(0, 240, 255, 0.25);
-            border-radius: 8px;
-            padding: 8px 12px;
+            padding: 6px;
+            background: var(--surface-2);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            font-size: 0.85rem;
-            color: rgba(255, 255, 255, 0.8);
+            gap: 5px;
             scrollbar-width: thin;
-            scrollbar-color: var(--cyan) rgba(255, 255, 255, 0.05);
+            scrollbar-color: var(--green) var(--surface-1);
         }
 
         .scroll-item {
             flex: none;
-            padding: 6px 10px;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 4px;
-            border-left: 3px solid var(--cyan);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 10px;
+            background: var(--surface-3);
+            border: 1px solid var(--border-subtle);
+            border-left: 3px solid var(--green);
+            border-radius: 5px;
+            font-size: 0.82rem;
+            color: var(--ink-primary);
         }
 
-        /* Hint label at bottom of screen */
-        #hint-label {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            color: rgba(255, 255, 255, 0.7);
+        .scroll-idx {
             font-family: var(--font-mono);
-            font-size: 12px;
-            pointer-events: none;
-            max-width: 92vw;
-            text-align: center;
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 8px 18px;
-            border-radius: 20px;
-            z-index: 9999;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            font-size: 0.72rem;
+            color: var(--ink-muted);
         }
 
-        /* Virtual cursor following the index fingertip */
+        /* ==========================================================================
+           VIRTUAL PRECISION CURSOR & CLICK RIPPLE
+           ========================================================================== */
         #cursor {
             position: fixed;
             top: 0;
@@ -242,49 +797,53 @@
             width: 22px;
             height: 22px;
             border-radius: 50%;
-            background: var(--cyan);
-            border: 2px solid #ffffff;
-            box-shadow: 0 0 15px var(--cyan), inset 0 0 6px #ffffff;
+            background: rgba(46, 230, 166, 0.25);
+            border: 2px solid var(--green);
+            box-shadow: 0 0 14px var(--green-glow), inset 0 0 0 3px rgba(255, 255, 255, 0.9);
             pointer-events: none;
             z-index: 999998;
             transform: translate(-50%, -50%);
             display: none;
-            transition: background 0.12s cubic-bezier(0.2, 0, 0.2, 1),
-                        transform 0.12s cubic-bezier(0.2, 0, 0.2, 1),
-                        border-radius 0.15s ease;
+            transition: background-color 0.12s cubic-bezier(0.2, 0, 0.2, 1),
+                border-color 0.12s cubic-bezier(0.2, 0, 0.2, 1),
+                transform 0.12s cubic-bezier(0.2, 0, 0.2, 1),
+                border-radius 0.15s ease;
         }
 
         #cursor.cursor-left-click {
-            background: var(--red);
-            box-shadow: 0 0 25px var(--red);
-            transform: translate(-50%, -50%) scale(1.45);
+            background: var(--coral);
+            border-color: #ffffff;
+            box-shadow: 0 0 22px var(--coral);
+            transform: translate(-50%, -50%) scale(1.38);
         }
 
         #cursor.cursor-right-click {
             background: var(--purple);
-            box-shadow: 0 0 25px var(--purple);
-            transform: translate(-50%, -50%) scale(1.45);
+            border-color: #ffffff;
+            box-shadow: 0 0 22px var(--purple);
+            transform: translate(-50%, -50%) scale(1.38);
         }
 
         #cursor.cursor-drag {
             background: var(--amber);
-            box-shadow: 0 0 22px var(--amber);
+            border-color: #ffffff;
+            box-shadow: 0 0 20px var(--amber);
             border-radius: 6px;
-            transform: translate(-50%, -50%) scale(1.25);
+            transform: translate(-50%, -50%) scale(1.22);
         }
 
         #cursor.cursor-scroll {
-            background: var(--green);
-            box-shadow: 0 0 22px var(--green);
+            background: var(--sky);
+            border-color: #ffffff;
+            box-shadow: 0 0 20px var(--sky);
             border-radius: 4px;
-            transform: translate(-50%, -50%) scale(1.2);
+            transform: translate(-50%, -50%) scale(1.18);
         }
 
-        /* Ripple animation on click */
         .click-ripple {
             position: fixed;
             border-radius: 50%;
-            border: 2px solid var(--red);
+            border: 2px solid var(--coral);
             pointer-events: none;
             z-index: 999997;
             transform: translate(-50%, -50%);
@@ -297,61 +856,316 @@
         }
 
         @keyframes ripple-grow {
-            0% { width: 10px; height: 10px; opacity: 1; border-color: var(--cyan); }
-            100% { width: 70px; height: 70px; opacity: 0; border-color: var(--red); }
+            0% {
+                width: 10px;
+                height: 10px;
+                opacity: 1;
+                border-color: var(--green);
+            }
+
+            100% {
+                width: 68px;
+                height: 68px;
+                opacity: 0;
+                border-color: var(--coral);
+            }
         }
 
         @keyframes ripple-grow-right {
-            0% { width: 10px; height: 10px; opacity: 1; border-color: var(--cyan); }
-            100% { width: 70px; height: 70px; opacity: 0; border-color: var(--purple); }
+            0% {
+                width: 10px;
+                height: 10px;
+                opacity: 1;
+                border-color: var(--green);
+            }
+
+            100% {
+                width: 68px;
+                height: 68px;
+                opacity: 0;
+                border-color: var(--purple);
+            }
+        }
+
+        /* ==========================================================================
+           RESPONSIVE BREAKPOINTS (TALL SCREENS & SMALL SCREENS)
+           ========================================================================== */
+        @media (min-height: 860px) and (min-width: 1080px) {
+            body {
+                padding: 20px 28px 28px;
+            }
+
+            #video-container {
+                width: min(100%, 700px);
+            }
+
+            #test-scroll-area {
+                height: 210px;
+            }
+        }
+
+        @media (max-width: 1040px) {
+            #hint-label {
+                grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            }
+        }
+
+        @media (max-width: 900px) {
+            body {
+                padding: 12px 14px 24px;
+            }
+
+            .workbench {
+                grid-template-columns: 1fr;
+            }
+
+            #video-container {
+                width: 100%;
+            }
+
+            .telemetry-strip {
+                width: 100%;
+            }
+
+            #status-label {
+                flex: 1 1 220px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .click-pair {
+                grid-template-columns: 1fr;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .status-dot { animation: none; }
-            .click-ripple { animation-duration: 0.01s; }
+            .status-dot {
+                animation: none;
+            }
+
+            .click-ripple {
+                animation-duration: 0.01s;
+            }
+
+            #status-label,
+            #video-container,
+            .test-btn,
+            .toggle-pill,
+            #drag-box,
+            #cursor {
+                transition: none;
+            }
+
+            .test-btn:hover,
+            .test-btn:active {
+                transform: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <!-- Telemetry Status Label -->
-    <div id="status-label">
-        <span class="status-dot"></span>
-        <span id="status-text">Initializing MediaPipe...</span>
-    </div>
+    <div class="workbench-shell">
+        <!-- Instrument Topbar -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                    </svg>
+                </div>
+                <div class="brand-meta">
+                    <h1 class="brand-title">VisionCursor</h1>
+                    <span class="brand-tag">Optical Hand Mouse</span>
+                </div>
+            </div>
 
-    <!-- Guidance Hint -->
-    <div id="hint-label">👌 Pinch = Click • Thumb + Middle = Right Click • ✌️ Two Fingers = Scroll • ✊ Fist = Drag • G = Pause/Resume</div>
+            <div class="telemetry-strip">
+                <div id="status-label" data-tone="idle" role="status" aria-live="polite">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="status-text">Initializing MediaPipe...</span>
+                </div>
+                <span id="badge-backend" class="tele-badge">Bridge: Offline</span>
+                <span id="badge-control" class="tele-badge is-ok">Control: Active</span>
+                <button id="btn-mute" class="test-btn" type="button" style="width:auto">Sound: On</button>
+                <button id="btn-retry" class="test-btn" type="button" style="width:auto; display:none">Retry</button>
+                <button id="btn-less" class="test-btn" type="button" style="width:auto">−</button>
+                <span id="response-value" class="tele-badge">Response: 1.2</span>
+                <button id="btn-more" class="test-btn" type="button" style="width:auto">+</button>
+                <button id="btn-calibrate" class="test-btn" type="button" style="width:auto">Calibrate</button>
+            </div>
+        </header>
 
-    <!-- Video Feed & Canvas Overlay -->
-    <div id="video-container">
-        <video id="webcam-video" autoplay playsinline muted></video>
-        <canvas id="output-canvas"></canvas>
-    </div>
+        <!-- Main Workbench -->
+        <main class="workbench">
+            <!-- Left: Optical Camera Stage + Compact Gesture Legend -->
+            <section class="panel camera-panel" aria-label="Camera feed and gesture guide">
+                <div>
+                    <div class="panel-head">
+                        <h2 class="panel-title">Optical Tracking Feed</h2>
+                        <span class="panel-chip">Mirrored · 21 Landmarks</span>
+                    </div>
 
-    <!-- Interactive On-Screen Testing Elements -->
-    <div id="test-controls">
-        <button id="btn-counter" class="test-btn">Left Click Target: 0</button>
-        <button id="btn-toggle" class="test-btn">Toggle State: OFF ⚪</button>
-        <button id="btn-right" class="test-btn">Right Click Target: 0</button>
-        <div id="drag-box">Drag Me ✊</div>
-        <div id="test-scroll-area">
-            <div class="scroll-item">📜 Scroll Item 1</div>
-            <div class="scroll-item">📜 Scroll Item 2</div>
-            <div class="scroll-item">📜 Scroll Item 3</div>
-            <div class="scroll-item">📜 Scroll Item 4</div>
-            <div class="scroll-item">📜 Scroll Item 5</div>
-            <div class="scroll-item">📜 Scroll Item 6</div>
-            <div class="scroll-item">📜 Scroll Item 7</div>
-            <div class="scroll-item">📜 Scroll Item 8</div>
-            <div class="scroll-item">📜 Scroll Item 9</div>
-            <div class="scroll-item">📜 Scroll Item 10</div>
-        </div>
+                    <div class="stage-frame">
+                        <div id="video-container" data-state="idle">
+                            <video id="webcam-video" autoplay playsinline muted></video>
+                            <canvas id="output-canvas"></canvas>
+                            <div class="viewfinder-hud" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gesture Guide -->
+                <div id="hint-label" aria-label="Gesture reference guide">
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-coral" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="9" cy="12" r="4" />
+                                <path d="M15 6l4 6-4 6" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Index Pinch</span>
+                            <span class="gesture-desc">Left Click</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-purple" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="15" cy="12" r="4" />
+                                <path d="M9 6L5 12l4 6" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Mid Pinch</span>
+                            <span class="gesture-desc">Right Click</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-sky" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Two Fingers</span>
+                            <span class="gesture-desc">Scroll</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-amber" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="6" y="7" width="12" height="11" rx="4" />
+                                <path d="M9 11h6" />
+                            </svg>
+                        </span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Closed Fist</span>
+                            <span class="gesture-desc">Hold &amp; Drag</span>
+                        </div>
+                    </div>
+
+                    <div class="gesture-card">
+                        <span class="gesture-glyph is-key" aria-hidden="true">G</span>
+                        <div class="gesture-text">
+                            <span class="gesture-name">Key G</span>
+                            <span class="gesture-desc">Pause / Run</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Calibration & Interaction Sandbox -->
+            <aside id="test-controls" class="panel" aria-label="Interactive test controls">
+                <div class="panel-head">
+                    <h2 class="panel-title">Test Sandbox</h2>
+                    <button id="btn-reset" class="test-btn" type="button" style="width:auto">Reset</button>
+                </div>
+
+                <!-- Group 1: Clicks & Toggle -->
+                <div class="control-section">
+                    <span class="section-label">Click &amp; State</span>
+                    <div class="click-pair">
+                        <button id="btn-counter" class="test-btn" type="button">
+                            <span class="btn-label">
+                                <span>Left</span>
+                                <span class="btn-sub">Pinch</span>
+                            </span>
+                            <span class="btn-count">0</span>
+                        </button>
+
+                        <button id="btn-right" class="test-btn" type="button">
+                            <span class="btn-label">
+                                <span>Right</span>
+                                <span class="btn-sub">Mid Pinch</span>
+                            </span>
+                            <span class="btn-count">0</span>
+                        </button>
+                    </div>
+
+                    <button id="btn-toggle" class="test-btn" type="button">
+                        <span class="btn-label">
+                            <span>Toggle Switch</span>
+                            <span class="btn-sub">Left click to latch</span>
+                        </span>
+                        <span class="toggle-pill">OFF</span>
+                    </button>
+                </div>
+
+                <!-- Group 2: Drag Pad -->
+                <div class="control-section">
+                    <span class="section-label">Drag Calibration</span>
+                    <div class="drag-well">
+                        <div id="drag-box">
+                            <span class="drag-box-inner">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                    <circle cx="5" cy="4" r="1.3" />
+                                    <circle cx="11" cy="4" r="1.3" />
+                                    <circle cx="5" cy="8" r="1.3" />
+                                    <circle cx="11" cy="8" r="1.3" />
+                                    <circle cx="5" cy="12" r="1.3" />
+                                    <circle cx="11" cy="12" r="1.3" />
+                                </svg>
+                                <span>Drag Target</span>
+                            </span>
+                            <span class="drag-hint-tag">Fist to Grab</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 3: Scroll Feed -->
+                <div class="control-section">
+                    <span class="section-label">Scroll Target</span>
+                    <div id="test-scroll-area" tabindex="0" aria-label="Scrollable test items">
+                        <div class="scroll-item"><span>Scroll Item 1</span><span class="scroll-idx">#01</span></div>
+                        <div class="scroll-item"><span>Scroll Item 2</span><span class="scroll-idx">#02</span></div>
+                        <div class="scroll-item"><span>Scroll Item 3</span><span class="scroll-idx">#03</span></div>
+                        <div class="scroll-item"><span>Scroll Item 4</span><span class="scroll-idx">#04</span></div>
+                        <div class="scroll-item"><span>Scroll Item 5</span><span class="scroll-idx">#05</span></div>
+                        <div class="scroll-item"><span>Scroll Item 6</span><span class="scroll-idx">#06</span></div>
+                        <div class="scroll-item"><span>Scroll Item 7</span><span class="scroll-idx">#07</span></div>
+                        <div class="scroll-item"><span>Scroll Item 8</span><span class="scroll-idx">#08</span></div>
+                        <div class="scroll-item"><span>Scroll Item 9</span><span class="scroll-idx">#09</span></div>
+                        <div class="scroll-item"><span>Scroll Item 10</span><span class="scroll-idx">#10</span></div>
+                    </div>
+                </div>
+            </aside>
+        </main>
     </div>
 
     <!-- Virtual Screen Cursor -->
-    <div id="cursor"></div>
+    <div id="cursor" aria-hidden="true"></div>
 
     <!-- ==========================================================================
        COMPUTER VISION & GESTURE PIPELINE (MediaPipe Tasks Vision 0.10.0)
@@ -369,12 +1183,17 @@
             minHandConfidence: 0.50,
             minPalmNorm: 0.03,           // Minimum distance (hand too far)
             maxPalmNorm: 0.55,           // Maximum distance (hand too close)
+            minHandShapeRatio: 0.3,      // Minimum hand length-to-width ratio
+            maxHandShapeRatio: 5.0,      // Maximum hand length-to-width ratio
+            fingerExtensionRatio: 1.15,  // Tip-to-wrist must exceed PIP-to-wrist * ratio
+            minPinchThresholdPx: 28,     // Minimum pinch threshold in canvas pixels
             pinchThresholdScale: 0.38,   // Dynamic pinch threshold = palmSize * 0.38
             pinchReleaseMultiplier: 1.3, // Release threshold = engage * 1.3
             pinchConsecutiveFrames: 2,   // Consecutive frames to start pinch
             pinchButtonMargin: 0.75,     // Closer finger must be < 75% of the other's distance to win instantly
             pinchDisambiguationFrames: 5,// Extra frames to wait when left/right is ambiguous
             firmPinchRatio: 0.6,         // Firm pinch (tight touch) is never turned into a fist/drag
+            gracePeriodFrames: 3,        // Dropped frames absorbed before hiding cursor
 
             // Screen deadzone margins (compensated for 16:9 vs 4:3 aspect ratio)
             deadzoneMarginX: 0.12,
@@ -386,10 +1205,14 @@
             oneEuroDCutoff: 1.0,
 
             // Click timing & interaction
-            clickHoldThresholdMs: 600,   // Max tap duration; longer holds produce no click on release
+            clickHoldThresholdMs: 800,   // Max tap duration; longer holds produce no click on release
+            pinchDebounceMs: 200,        // Cooldown after pinch release before starting next pinch
+            clickLookbackMs: 120,        // Pointer history lookback for pinch anchor
+            dragLookbackMs: 200,         // Pointer history lookback for fist drag grab point
             fistHoldMs: 150,             // Continuous hold time before fist becomes drag
             scrollSpeedMultiplier: 40,
             scrollDeltaThreshold: 0.015,
+            scrollSendIntervalMs: 120,   // Minimum interval between backend scroll messages
             scrollInverted: false,
 
             // Pointer history
@@ -403,6 +1226,7 @@
         class SoundFX {
             constructor() {
                 this.ctx = null;
+                this.muted = false;
             }
             init() {
                 if (!this.ctx) {
@@ -414,7 +1238,7 @@
             }
             playClick(freq = 800) {
                 try {
-                    if (!this.ctx || this.ctx.state === 'suspended') return;
+                    if (this.muted || !this.ctx || this.ctx.state === 'suspended') return;
                     const osc = this.ctx.createOscillator();
                     const gain = this.ctx.createGain();
                     osc.type = 'sine';
@@ -434,6 +1258,11 @@
             }
         }
         const sfx = new SoundFX();
+        const btnMute = document.getElementById("btn-mute");
+        btnMute.addEventListener("click", () => {
+            sfx.muted = !sfx.muted;
+            btnMute.textContent = sfx.muted ? "Sound: Off" : "Sound: On";
+        });
 
         // --------------------------------------------------------------------------
         // ONE EURO FILTER (Casiez et al. 2012)
@@ -494,7 +1323,10 @@
             canvas: document.getElementById("output-canvas"),
             ctx: document.getElementById("output-canvas").getContext("2d"),
             cursorEl: document.getElementById("cursor"),
+            statusLabel: document.getElementById("status-label"),
             statusText: document.getElementById("status-text"),
+            badgeBackend: document.getElementById("badge-backend"),
+            badgeControl: document.getElementById("badge-control"),
 
             // 1€ filter instances
             filterX: new OneEuroFilter(CONFIG.oneEuroMinCutoff, CONFIG.oneEuroBeta, CONFIG.oneEuroDCutoff),
@@ -511,10 +1343,10 @@
             fistStartTime: 0,
 
             // Drag and hover tracking
-            isDragging: false,
+            isMouseHeld: false,
             dragTarget: null,
             hoveredElement: null,
-            isDragActive: false,
+            isCursorDragging: false,
             dragGrabPoint: null,
             dragStartLm9: null,
             controlEnabled: true,
@@ -539,6 +1371,53 @@
             // Active gesture
             activeGesture: { type: 'move', button: null, direction: null, label: 'Gesture: Moving' }
         };
+        let response = 1.2;
+
+        function changeResponse(step) {
+            response = Math.min(2.2, Math.max(0.2, response + step));
+            [state.filterX, state.filterY, state.dragFilterX, state.dragFilterY]
+                .forEach(filter => filter.minCutoff = response);
+            document.getElementById("response-value").textContent =
+                `Response: ${response.toFixed(1)}`;
+        }
+
+        document.getElementById("btn-less").addEventListener("click", () => changeResponse(-0.2));
+        document.getElementById("btn-more").addEventListener("click", () => changeResponse(0.2));
+        // Visual-only telemetry updater
+        function updateTelemetryUI(label, gesture = null, isWarn = false) {
+            state.statusText.textContent = label;
+
+            let tone = 'idle';
+            let containerState = 'idle';
+            if (gesture) {
+                if (gesture.type === 'click') {
+                    tone = gesture.button === 'right' ? 'right-click' : 'click';
+                    containerState = tone;
+                } else if (gesture.type === 'drag') {
+                    tone = 'drag';
+                    containerState = 'drag';
+                } else if (gesture.type === 'scroll') {
+                    tone = 'scroll';
+                    containerState = 'scroll';
+                } else {
+                    tone = 'tracking';
+                    containerState = 'move';
+                }
+            } else if (isWarn) {
+                tone = 'warn';
+            }
+
+            state.statusLabel.dataset.tone = tone;
+            state.videoContainer.dataset.state = containerState;
+
+            const isBackendUp = backendOpen();
+            state.badgeBackend.textContent = isBackendUp ? 'Bridge: Connected' : 'Bridge: Offline';
+            state.badgeBackend.classList.toggle('is-ok', isBackendUp);
+
+            state.badgeControl.textContent = state.controlEnabled ? 'Control: Active' : 'Control: Paused';
+            state.badgeControl.classList.toggle('is-ok', state.controlEnabled);
+            state.badgeControl.classList.toggle('is-paused', !state.controlEnabled);
+        }
 
         // --------------------------------------------------------------------------
         // 1. INITIALIZE MEDIAPIPE HAND LANDMARKER
@@ -551,9 +1430,12 @@
             minHandPresenceConfidence: CONFIG.minHandConfidence,
             minTrackingConfidence: CONFIG.minHandConfidence
         };
-
+        const btnRetry = document.getElementById("btn-retry");
+        btnRetry.addEventListener("click", () => initMediaPipe());
+        let loadAttempts = 0;
         async function initMediaPipe() {
             try {
+                btnRetry.style.display = "none";
                 state.statusText.textContent = "Loading MediaPipe...";
 
                 const vision = await FilesetResolver.forVisionTasks(
@@ -577,7 +1459,15 @@
                 startWebcam();
             } catch (err) {
                 console.error("Initialization error:", err);
-                state.statusText.textContent = "MediaPipe Load Error";
+                loadAttempts++;
+                console.log("Retry attempt", loadAttempts);
+                if (loadAttempts <= 3) {
+                    state.statusText.textContent = `Load failed, retrying (${loadAttempts}/3)...`;
+                    setTimeout(initMediaPipe, 3000);
+                } else {
+                    state.statusText.textContent = "MediaPipe Load Error";
+                    btnRetry.style.display = "flex";
+                }
             }
         }
 
@@ -613,7 +1503,12 @@
                 await state.video.play();
             } catch (err) {
                 console.error("Webcam access error:", err);
-                state.statusText.textContent = "Camera Access Denied";
+                const messages = {
+                    NotAllowedError: "Camera permission denied. Allow it and reload",
+                    NotFoundError: "No camera found",
+                    NotReadableError: "Camera is busy. Close other apps using it"
+                };
+                state.statusText.textContent = messages[err.name] || `Camera error: ${err.name}`;
             }
         }
 
@@ -663,16 +1558,11 @@
             const pinkyMcp = lm[17];
             const middleMcp = lm[9];
 
-            // 1. Handedness confidence
-            if (results.handedness && results.handedness.length > 0 && results.handedness[0].length > 0) {
-                const handednessScore = results.handedness[0][0].score ?? 1.0;
-                if (handednessScore < CONFIG.minHandConfidence) {
-                    return { isValid: false, reason: "LOW_CONFIDENCE", label: "No Hand Detected" };
-                }
-            }
 
+            // Camera shape correction (4:3 camera = 1.33)
+            const aspect = state.canvas.width / state.canvas.height;
             // 2. Hand distance / size validation
-            const palmLengthNorm = calculateDistance(wrist, middleMcp);
+            const palmLengthNorm = calculateDistance(wrist, middleMcp, aspect);
             if (palmLengthNorm < CONFIG.minPalmNorm) {
                 return { isValid: false, isWarn: true, reason: "TOO_FAR", landmarks: lm, label: "Move Hand Closer" };
             }
@@ -681,11 +1571,11 @@
             }
 
             // 3. Shape ratio check
-            const handWidth = calculateDistance(indexMcp, pinkyMcp);
-            const handLength = calculateDistance(wrist, middleTip);
+            const handWidth = calculateDistance(indexMcp, pinkyMcp, aspect);
+            const handLength = calculateDistance(wrist, middleTip, aspect);
             const shapeRatio = handLength / (handWidth || 0.0001);
 
-            if (shapeRatio < 0.3 || shapeRatio > 5.0) {
+            if (shapeRatio < CONFIG.minHandShapeRatio || shapeRatio > CONFIG.maxHandShapeRatio) {
                 return { isValid: false, reason: "NON_HAND_RATIO", label: "No Hand Detected" };
             }
 
@@ -699,6 +1589,9 @@
         // --------------------------------------------------------------------------
         // 5. GESTURE CLASSIFIER & PINCH / FIST DISAMBIGUATION
         // --------------------------------------------------------------------------
+        function getPinchThreshold(handSizePx) {
+            return Math.max(CONFIG.minPinchThresholdPx, handSizePx * CONFIG.pinchThresholdScale);
+        }
         function classifyGestureRaw(lm, canvasW, canvasH) {
             const wrist = lm[0];
             const thumbTip = lm[4];
@@ -712,11 +1605,11 @@
             const pinkyTip = lm[20];
             const pinkyPip = lm[18];
 
-            // Finger extension calculations (1.15 multiplier)
-            const isIndexExtended = calculateDistance(indexTip, wrist, canvasW, canvasH) > calculateDistance(indexPip, wrist, canvasW, canvasH) * 1.15;
-            const isMiddleExtended = calculateDistance(middleTip, wrist, canvasW, canvasH) > calculateDistance(middlePip, wrist, canvasW, canvasH) * 1.15;
-            const isRingExtended = calculateDistance(ringTip, wrist, canvasW, canvasH) > calculateDistance(ringPip, wrist, canvasW, canvasH) * 1.15;
-            const isPinkyExtended = calculateDistance(pinkyTip, wrist, canvasW, canvasH) > calculateDistance(pinkyPip, wrist, canvasW, canvasH) * 1.15;
+            // Finger extension calculations
+            const isIndexExtended = calculateDistance(indexTip, wrist, canvasW, canvasH) > calculateDistance(indexPip, wrist, canvasW, canvasH) * CONFIG.fingerExtensionRatio;
+            const isMiddleExtended = calculateDistance(middleTip, wrist, canvasW, canvasH) > calculateDistance(middlePip, wrist, canvasW, canvasH) * CONFIG.fingerExtensionRatio;
+            const isRingExtended = calculateDistance(ringTip, wrist, canvasW, canvasH) > calculateDistance(ringPip, wrist, canvasW, canvasH) * CONFIG.fingerExtensionRatio;
+            const isPinkyExtended = calculateDistance(pinkyTip, wrist, canvasW, canvasH) > calculateDistance(pinkyPip, wrist, canvasW, canvasH) * CONFIG.fingerExtensionRatio;
 
             // Tight fist check: all 4 fingers curled toward wrist
             const isAllFingersCurled = (!isIndexExtended && !isMiddleExtended && !isRingExtended && !isPinkyExtended);
@@ -732,7 +1625,7 @@
 
             // Pinch geometry (computed first so a firm pinch can outrank the fist check)
             const handSizePx = calculateDistance(wrist, middleMcp, canvasW, canvasH);
-            const dynamicPinchThreshold = Math.max(28, handSizePx * CONFIG.pinchThresholdScale);
+            const dynamicPinchThreshold = getPinchThreshold(handSizePx);
             const releaseThreshold = dynamicPinchThreshold * CONFIG.pinchReleaseMultiplier;
 
             const distThumbIndex = calculateDistance(thumbTip, indexTip, canvasW, canvasH);
@@ -742,7 +1635,7 @@
             const activePinchDist = state.isPinchingLeft ? distThumbIndex : distThumbMiddle;
             const isFirmPinch = isPinchActive && activePinchDist < dynamicPinchThreshold * CONFIG.firmPinchRatio;
 
-            if (state.isDragActive) {
+            if (state.isCursorDragging) {
                 // While dragging: stay in 'drag' as long as the fingers stay curled
                 if (isAllFingersCurled) {
                     return {
@@ -940,6 +1833,7 @@
         }
 
         function triggerNativeClickAt(x, y, button = 'left') {
+            state.clickFlash = { button, until: performance.now() + 400 };
             window.dispatchEvent(new CustomEvent('gesture-click', {
                 detail: { x, y, button }
             }));
@@ -995,15 +1889,16 @@
             return null;
         }
 
-        function handleScrollAction(direction, coords) {
+        function handleScrollAction(direction, coords, deltaY = CONFIG.scrollDeltaThreshold) {
             if (!direction) return;
             if (backendActive()) return;
             let effectiveDirection = direction;
             if (CONFIG.scrollInverted) {
                 effectiveDirection = direction === 'up' ? 'down' : 'up';
             }
-            const amount = effectiveDirection === 'up' ? -CONFIG.scrollSpeedMultiplier : CONFIG.scrollSpeedMultiplier;
-
+            const speed = Math.min(3, Math.abs(deltaY) / CONFIG.scrollDeltaThreshold);
+            const step = CONFIG.scrollSpeedMultiplier * speed;
+            const amount = effectiveDirection === 'up' ? -step : step;
             let target = null;
             if (coords) {
                 const elem = document.elementFromPoint(coords.x, coords.y);
@@ -1051,7 +1946,7 @@
                 state.hoveredElement = elem;
             }
 
-            if (!state.isDragging && elem) {
+            if (!state.isMouseHeld && elem) {
                 elem.dispatchEvent(new MouseEvent('mousemove', {
                     bubbles: true,
                     cancelable: true,
@@ -1068,7 +1963,26 @@
          * State machine for discrete clicks, hold-to-drag, and pointer events
          */
         function processGestureEvents(gesture, coords, now) {
-            if (backendActive() && state.isDragging) {
+            if (!state.controlEnabled || state.calibrating) {
+                // Drop the box if a drag was in progress
+                if (state.isMouseHeld) {
+                    const target = state.dragTarget || document;
+                    const point = state.lastDragCoords || coords;
+                    target.dispatchEvent(new MouseEvent('mouseup', {
+                        bubbles: true,
+                        view: window,
+                        clientX: point.x,
+                        clientY: point.y
+                    }));
+                    state.isMouseHeld = false;
+                    state.dragTarget = null;
+                }
+                // Forget any pinch so it can't click later
+                state.isPinchingLeft = false;
+                state.isPinchingRight = false;
+                return;   // ignore all gestures while paused
+            }
+            if (backendActive() && state.isMouseHeld) {
                 const target = state.dragTarget || document;
                 const releaseCoords = state.lastDragCoords || coords;
                 target.dispatchEvent(new MouseEvent('mouseup', {
@@ -1080,7 +1994,7 @@
                     button: 0,
                     buttons: 0
                 }));
-                state.isDragging = false;
+                state.isMouseHeld = false;
                 state.dragTarget = null;
             }
 
@@ -1094,10 +2008,10 @@
             // A. Left pinch
             if (gesture.type === 'click' && gesture.button === 'left' && !isFist) {
                 // Ignore accidental left pinch if a pinch was just released
-                if (now - lastPinchReleaseTime > 200 && !state.isPinchingLeft && !state.isPinchingRight) {
+                if (now - lastPinchReleaseTime > CONFIG.pinchDebounceMs && !state.isPinchingLeft && !state.isPinchingRight) {
                     state.isPinchingLeft = true;
                     state.pinchStartTime = now;
-                    state.pinchAnchorCoords = getBufferedPointerPosition(120, now);
+                    state.pinchAnchorCoords = getBufferedPointerPosition(CONFIG.clickLookbackMs, now);
                 }
             } else {
                 if (state.isPinchingLeft) {
@@ -1112,10 +2026,10 @@
 
             // B. Right pinch
             if (gesture.type === 'click' && gesture.button === 'right' && !isFist) {
-                if (now - lastPinchReleaseTime > 200 && !state.isPinchingRight && !state.isPinchingLeft) {
+                if (now - lastPinchReleaseTime > CONFIG.pinchDebounceMs && !state.isPinchingRight && !state.isPinchingLeft) {
                     state.isPinchingRight = true;
                     state.pinchStartTime = now;
-                    state.pinchAnchorCoords = getBufferedPointerPosition(120, now);
+                    state.pinchAnchorCoords = getBufferedPointerPosition(CONFIG.clickLookbackMs, now);
                 }
             } else {
                 if (state.isPinchingRight) {
@@ -1130,14 +2044,14 @@
 
             // C. Scroll
             if (gesture.type === 'scroll' && gesture.direction) {
-                handleScrollAction(gesture.direction, coords);
+                handleScrollAction(gesture.direction, coords, gesture.deltaY);
             }
 
             // D. Drag (only when the backend is not active)
             if (!backendActive()) {
                 if (gesture.type === 'drag') {
-                    if (!state.isDragging) {
-                        state.isDragging = true;
+                    if (!state.isMouseHeld) {
+                        state.isMouseHeld = true;
                         state.dragTarget = document.elementFromPoint(coords.x, coords.y) || document.body;
                         state.dragTarget.dispatchEvent(new MouseEvent('mousedown', {
                             bubbles: true,
@@ -1159,7 +2073,7 @@
                         buttons: 1
                     }));
                 } else {
-                    if (state.isDragging) {
+                    if (state.isMouseHeld) {
                         const target = state.dragTarget || document;
                         const releaseCoords = state.lastDragCoords || coords;
                         target.dispatchEvent(new MouseEvent('mouseup', {
@@ -1171,7 +2085,7 @@
                             button: 0,
                             buttons: 0
                         }));
-                        state.isDragging = false;
+                        state.isMouseHeld = false;
                         state.dragTarget = null;
                         state.lastDragCoords = null;
                     }
@@ -1184,6 +2098,7 @@
                     type: gesture.type,
                     button: gesture.button,
                     direction: gesture.direction,
+                    deltaY: gesture.deltaY,
                     x: coords.x,
                     y: coords.y,
                     isPinching: state.isPinchingLeft || state.isPinchingRight,
@@ -1211,8 +2126,7 @@
             }
 
             state.cursorEl.style.display = 'block';
-            state.cursorEl.style.left = `${activeX}px`;
-            state.cursorEl.style.top = `${activeY}px`;
+            state.cursorEl.style.translate = `${activeX}px ${activeY}px`;
 
             state.cursorEl.className = '';
             if (gesture.type === 'click') {
@@ -1237,6 +2151,32 @@
             [0, 17]
         ];
 
+        function drawCanvasBadge(ctx, text, cx, cy, fillColor) {
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.font = "600 12px 'IBM Plex Mono', monospace";
+            const padX = 8;
+            const textW = ctx.measureText(text).width;
+            const boxW = textW + padX * 2;
+            const boxH = 22;
+            const x = -cx - boxW / 2;
+            const y = cy - boxH / 2;
+
+            ctx.fillStyle = "rgba(11, 13, 17, 0.88)";
+            ctx.strokeStyle = fillColor;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(x, y, boxW, boxH, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = fillColor;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, -cx, cy + 0.5);
+            ctx.restore();
+        }
+
         function drawLandmarks(landmarks, ctx, canvasW, canvasH) {
             ctx.save();
             ctx.clearRect(0, 0, canvasW, canvasH);
@@ -1246,8 +2186,8 @@
             ctx.scale(-1, 1);
 
             // 1. Skeleton connections
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = "rgba(0, 240, 255, 0.6)";
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(46, 230, 166, 0.55)";
             ctx.lineCap = "round";
 
             for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
@@ -1265,24 +2205,45 @@
                 const px = lm.x * canvasW;
                 const py = lm.y * canvasH;
 
-                ctx.beginPath();
-                let radius = 4;
-                let color = "#10b981"; // Joint green
+                let radius = 3.5;
+                let color = "#cbd5e1";
 
                 if (i === 8) {
-                    radius = 8;
-                    color = "#00f0ff"; // Index tip (cyan)
+                    radius = 6.5;
+                    color = "#2ee6a6"; // Index tip (mint)
                 } else if (i === 4) {
-                    radius = 7;
-                    color = "#ef4444"; // Thumb tip (red)
+                    radius = 6;
+                    color = "#ff5c5c"; // Thumb tip (coral)
                 } else if (i === 12) {
-                    radius = 7;
-                    color = "#a855f7"; // Middle tip (purple)
+                    radius = 6;
+                    color = "#a78bfa"; // Middle tip (violet)
                 }
 
+                // Precision outer ring for key fingertips
+                if (i === 8 || i === 4 || i === 12) {
+                    ctx.beginPath();
+                    ctx.arc(px, py, radius + 3.5, 0, 2 * Math.PI);
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                ctx.beginPath();
                 ctx.arc(px, py, radius, 0, 2 * Math.PI);
                 ctx.fillStyle = color;
                 ctx.fill();
+            }
+
+            // Drag palm-center ring indicator
+            if (state.activeGesture && state.activeGesture.type === 'drag') {
+                const palmX = landmarks[9].x * canvasW;
+                const palmY = landmarks[9].y * canvasH;
+                ctx.beginPath();
+                ctx.arc(palmX, palmY, 16, 0, 2 * Math.PI);
+                ctx.strokeStyle = "#ffb020";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                drawCanvasBadge(ctx, "DRAG", palmX, palmY - 26, "#ffb020");
             }
 
             // 3. Left pinch (thumb + index) proximity halo
@@ -1292,7 +2253,7 @@
             const wrist = landmarks[0];
             const middleMcp = landmarks[9];
             const handSizePx = calculateDistance(wrist, middleMcp, canvasW, canvasH);
-            const dynamicPinchThreshold = Math.max(28, handSizePx * CONFIG.pinchThresholdScale);
+            const dynamicPinchThreshold = getPinchThreshold(handSizePx);
             const haloThreshold = dynamicPinchThreshold * (85 / 32);
 
             const distLeftPx = calculateDistance(thumbTip, indexTip, canvasW, canvasH);
@@ -1304,20 +2265,13 @@
 
                 ctx.beginPath();
                 ctx.arc(midX, midY, Math.max(12, distLeftPx * 0.4), 0, 2 * Math.PI);
-                ctx.strokeStyle = distLeftPx < dynamicPinchThreshold ? "#ef4444" : "rgba(0, 240, 255, 0.7)";
+                ctx.strokeStyle = distLeftPx < dynamicPinchThreshold ? "#ff5c5c" : "rgba(46, 230, 166, 0.75)";
                 ctx.lineWidth = 2;
                 ctx.stroke();
 
                 if (state.activeGesture && state.activeGesture.type === 'click' && state.activeGesture.button === 'left') {
-                    ctx.fillStyle = "rgba(239, 68, 68, 0.85)";
+                    ctx.fillStyle = "rgba(255, 92, 92, 0.45)";
                     ctx.fill();
-
-                    ctx.save();
-                    ctx.scale(-1, 1);
-                    ctx.font = "bold 18px 'JetBrains Mono', monospace";
-                    ctx.fillStyle = "#ef4444";
-                    ctx.fillText("LEFT CLICK!", -midX - 50, midY - 18);
-                    ctx.restore();
                 }
             }
             // 4. Right pinch (thumb + middle) proximity halo
@@ -1327,29 +2281,64 @@
 
                 ctx.beginPath();
                 ctx.arc(midX, midY, Math.max(12, distRightPx * 0.4), 0, 2 * Math.PI);
-                ctx.strokeStyle = distRightPx < dynamicPinchThreshold ? "#a855f7" : "rgba(168, 85, 247, 0.7)";
+                ctx.strokeStyle = distRightPx < dynamicPinchThreshold ? "#a78bfa" : "rgba(167, 139, 250, 0.75)";
                 ctx.lineWidth = 2;
                 ctx.stroke();
 
                 if (state.activeGesture && state.activeGesture.type === 'click' && state.activeGesture.button === 'right') {
-                    ctx.fillStyle = "rgba(168, 85, 247, 0.85)";
+                    ctx.fillStyle = "rgba(167, 139, 250, 0.45)";
                     ctx.fill();
-
-                    ctx.save();
-                    ctx.scale(-1, 1);
-                    ctx.font = "bold 18px 'JetBrains Mono', monospace";
-                    ctx.fillStyle = "#a855f7";
-                    ctx.fillText("RIGHT CLICK!", -midX - 55, midY - 18);
-                    ctx.restore();
                 }
             }
-
+            if (state.clickFlash && performance.now() < state.clickFlash.until) {
+                const isRight = state.clickFlash.button === 'right';
+                const tip = isRight ? middleTip : indexTip;
+                const x = ((thumbTip.x + tip.x) / 2) * canvasW;
+                const y = ((thumbTip.y + tip.y) / 2) * canvasH;
+                drawCanvasBadge(ctx, isRight ? "RIGHT CLICK" : "LEFT CLICK",
+                    x, y - 26, isRight ? "#a78bfa" : "#ff5c5c");
+            }
             ctx.restore();
         }
 
         // --------------------------------------------------------------------------
         // 9. MAIN REAL-TIME DETECTION LOOP
         // --------------------------------------------------------------------------
+        let calibrationSamples = null;   // an array only while measuring
+        const btnCalibrate = document.getElementById("btn-calibrate");
+        const savedScale = Number(localStorage.getItem("pinchScale"));
+if (savedScale >= 0.25 && savedScale <= 0.5) {
+    CONFIG.pinchThresholdScale = savedScale;
+}
+
+        btnCalibrate.addEventListener("click", () => {
+            if (state.calibrating) return;
+            state.calibrating = true;
+            btnCalibrate.textContent = "Pinch and hold...";
+
+            setTimeout(() => {
+                calibrationSamples = [];
+                btnCalibrate.textContent = "Measuring...";
+                setTimeout(finishCalibration, 2000);
+            }, 2000);
+        });
+
+        function finishCalibration() {
+            const samples = calibrationSamples.sort((a, b) => a - b);
+            calibrationSamples = null;
+            const median = samples[Math.floor(samples.length / 2)];
+
+            if (samples.length >= 20 && median < 0.35) {
+                CONFIG.pinchThresholdScale = clamp(median * 1.8, 0.25, 0.5);
+                localStorage.setItem("pinchScale", CONFIG.pinchThresholdScale);
+                btnCalibrate.textContent = `Done (${CONFIG.pinchThresholdScale.toFixed(2)}). Open hand`;
+            } else {
+                btnCalibrate.textContent = "Failed. Open hand, retry";
+            }
+
+            // Short wait so releasing the pinch doesn't click
+            setTimeout(() => state.calibrating = false, 1500);
+        }
         let lastVideoTime = -1;
 
         function processFrame(now) {
@@ -1365,7 +2354,7 @@
             const validation = validateHandAndDistance(results);
 
             if (validation.isValid) {
-                state.gracePeriodFrames = 3;
+                state.gracePeriodFrames = CONFIG.gracePeriodFrames;
                 const landmarks = validation.landmarks;
                 state.lastValidLandmarks = landmarks;
 
@@ -1373,14 +2362,18 @@
                 const gesture = classifyGestureRaw(landmarks, canvas.width, canvas.height);
                 state.activeGesture = gesture;
                 state.lastValidGesture = gesture;
-
+                if (calibrationSamples) {
+                    const touch = calculateDistance(landmarks[4], landmarks[8], canvas.width, canvas.height);
+                    const size = calculateDistance(landmarks[0], landmarks[9], canvas.width, canvas.height);
+                    calibrationSamples.push(touch / size);
+                }
                 // 2. Pointer position (midpoint for right pinch, grab point + delta for drag)
                 let smoothedCoords;
                 if (gesture.type === 'drag') {
                     const currentLm9Screen = mapLandmarkToScreen(landmarks[9].x, landmarks[9].y);
-                    if (!state.isDragActive) {
-                        state.isDragActive = true;
-                        state.dragGrabPoint = getBufferedPointerPosition(200, state.fistStartTime);
+                    if (!state.isCursorDragging) {
+                        state.isCursorDragging = true;
+                        state.dragGrabPoint = getBufferedPointerPosition(CONFIG.dragLookbackMs, state.fistStartTime);
                         state.dragStartLm9 = { x: currentLm9Screen.x, y: currentLm9Screen.y };
                         state.dragFilterX.reset();
                         state.dragFilterY.reset();
@@ -1392,13 +2385,13 @@
                     smoothedCoords = { x: dragSmoothX, y: dragSmoothY };
                     state.lastDragCoords = { x: smoothedCoords.x, y: smoothedCoords.y };
                 } else {
-                    if (state.isDragActive) {
+                    if (state.isCursorDragging) {
                         if (backendActive() && state.lastDragCoords) {
                             const norm = toNorm(state.lastDragCoords.x, state.lastDragCoords.y);
                             sendToBackend({ type: 'move', x: norm.x, y: norm.y });
                             state.lastDragCoords = null;
                         }
-                        state.isDragActive = false;
+                        state.isCursorDragging = false;
                         state.dragGrabPoint = null;
                         state.dragStartLm9 = null;
                         state.dragFilterX.reset();
@@ -1425,7 +2418,7 @@
                 state.pointerHistory = state.pointerHistory.filter(p => now - p.t <= CONFIG.pointerHistoryMs);
 
                 // 3. Status label
-                state.statusText.textContent = `${gesture.label} | Backend: ${backendOpen() ? 'connected' : 'disconnected'} | Control: ${state.controlEnabled ? 'ON' : 'OFF'}`;
+                updateTelemetryUI(gesture.label, gesture, false);
 
                 // 4. Cursor & DOM events
                 updateCursorVisual(smoothedCoords, gesture, now);
@@ -1445,7 +2438,7 @@
 
             } else {
                 // Hand lost
-                if (backendActive() && state.isDragActive && state.lastDragCoords) {
+                if (backendActive() && state.isCursorDragging && state.lastDragCoords) {
                     const norm = toNorm(state.lastDragCoords.x, state.lastDragCoords.y);
                     sendToBackend({ type: 'move', x: norm.x, y: norm.y });
                     state.lastDragCoords = null;
@@ -1458,7 +2451,7 @@
                 }
 
                 state.cursorEl.style.display = "none";
-                state.statusText.textContent = `${validation.label} | Backend: ${backendOpen() ? 'connected' : 'disconnected'} | Control: ${state.controlEnabled ? 'ON' : 'OFF'}`;
+                updateTelemetryUI(validation.label, null, !!validation.isWarn);
 
                 state.filterX.reset();
                 state.filterY.reset();
@@ -1469,7 +2462,7 @@
                 state.lastValidLandmarks = null;
                 state.fistStartTime = 0;
                 state.pinchConsecutiveCount = 0;
-                state.isDragActive = false;
+                state.isCursorDragging = false;
                 state.dragGrabPoint = null;
                 state.dragStartLm9 = null;
                 state.dragFilterX.reset();
@@ -1477,7 +2470,7 @@
                 state.pointerHistory = [];   // stale positions must not be used for a click after the hand returns
 
                 // Release drag and hover if the hand disappears mid-gesture
-                if (state.isDragging) {
+                if (state.isMouseHeld) {
                     const target = state.dragTarget || document;
                     const coords = state.lastDragCoords || state.lastValidSmoothedCoords || { x: 0, y: 0 };
                     target.dispatchEvent(new MouseEvent('mouseup', {
@@ -1489,7 +2482,7 @@
                         button: 0,
                         buttons: 0
                     }));
-                    state.isDragging = false;
+                    state.isMouseHeld = false;
                     state.dragTarget = null;
                     state.lastDragCoords = null;
                 }
@@ -1505,7 +2498,13 @@
                 }
             }
         }
-
+        function scheduleNextFrame() {
+            if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+                state.video.requestVideoFrameCallback(predictLoop);
+            } else {
+                window.requestAnimationFrame(predictLoop);   // fallback for older browsers
+            }
+        }
         function predictLoop() {
             try {
                 processFrame(performance.now());
@@ -1513,7 +2512,7 @@
                 // One bad frame must not stop tracking for good
                 console.error("Frame error:", err);
             }
-            window.requestAnimationFrame(predictLoop);
+            scheduleNextFrame();
         }
 
         // --------------------------------------------------------------------------
@@ -1521,36 +2520,36 @@
         // --------------------------------------------------------------------------
         let count = 0;
         const btnCounter = document.getElementById("btn-counter");
+        const counterValue = btnCounter.querySelector(".btn-count");
         btnCounter.addEventListener("click", () => {
             count++;
-            btnCounter.textContent = `Left Click Target: ${count}`;
+            counterValue.textContent = count;
         });
 
         let toggled = false;
         const btnToggle = document.getElementById("btn-toggle");
+        const togglePill = btnToggle.querySelector(".toggle-pill");
         btnToggle.addEventListener("click", () => {
             toggled = !toggled;
-            btnToggle.textContent = `Toggle State: ${toggled ? "ON 🟢" : "OFF ⚪"}`;
-            btnToggle.style.borderColor = toggled ? "var(--green)" : "rgba(255, 255, 255, 0.15)";
-            btnToggle.style.background = toggled ? "rgba(16, 185, 129, 0.2)" : "rgba(255, 255, 255, 0.05)";
+            btnToggle.classList.toggle("is-on", toggled);
+            togglePill.textContent = toggled ? "ON" : "OFF";
         });
 
         let rightCount = 0;
         const btnRight = document.getElementById("btn-right");
+        const rightValue = btnRight.querySelector(".btn-count");
+        let rightFlashTimer = null;
         function onRightClickTriggered(e) {
             if (e) e.preventDefault();
             rightCount++;
-            btnRight.textContent = `Right Click Target: ${rightCount} 🟣`;
-            btnRight.style.borderColor = "var(--purple)";
-            btnRight.style.boxShadow = "0 0 20px rgba(168, 85, 247, 0.6)";
-            setTimeout(() => {
-                btnRight.style.boxShadow = "0 0 10px rgba(168, 85, 247, 0.3)";
-            }, 300);
+            rightValue.textContent = rightCount;
+            btnRight.classList.add("is-triggered");
+            clearTimeout(rightFlashTimer);
+            rightFlashTimer = setTimeout(() => {
+                btnRight.classList.remove("is-triggered");
+            }, 350);
         }
         btnRight.addEventListener("contextmenu", onRightClickTriggered);
-        btnRight.addEventListener("auxclick", (e) => {
-            if (e.button === 2) onRightClickTriggered(e);
-        });
 
         // Draggable test box
         const dragBox = document.getElementById("drag-box");
@@ -1562,9 +2561,7 @@
             isBoxDragging = true;
             startBoxX = e.clientX - currentBoxX;
             startBoxY = e.clientY - currentBoxY;
-            dragBox.style.cursor = "grabbing";
-            dragBox.style.borderColor = "var(--amber)";
-            dragBox.style.boxShadow = "0 0 20px rgba(245, 158, 11, 0.6)";
+            dragBox.classList.add("is-dragging");
         });
 
         document.addEventListener("mousemove", (e) => {
@@ -1577,12 +2574,27 @@
         document.addEventListener("mouseup", () => {
             if (isBoxDragging) {
                 isBoxDragging = false;
-                dragBox.style.cursor = "grab";
-                dragBox.style.borderColor = "rgba(245, 158, 11, 0.6)";
-                dragBox.style.boxShadow = "none";
+                dragBox.classList.remove("is-dragging");
             }
         });
+        document.getElementById("btn-reset").addEventListener("click", () => {
+            // Click counters
+            count = 0;
+            rightCount = 0;
+            counterValue.textContent = count;
+            rightValue.textContent = rightCount;
 
+            // Toggle switch
+            toggled = false;
+            btnToggle.classList.remove("is-on");
+            togglePill.textContent = "OFF";
+
+            // Drag box and scroll list
+            currentBoxX = 0;
+            currentBoxY = 0;
+            dragBox.style.transform = "";
+            document.getElementById("test-scroll-area").scrollTop = 0;
+        });
         // Unlock Web Audio on first trusted user interaction
         function unlockAudio(e) {
             if (e && e.isTrusted) {
@@ -1615,8 +2627,8 @@
             }
             if (backendOpen()) {
                 // Drop frames if the backend is falling behind, so messages don't pile up
-                if (window.gestureSocket.bufferedAmount > 65536) return;
-                window.gestureSocket.send(typeof msg === 'string' ? msg : JSON.stringify(msg));
+                const canDrop = msg.type === 'move' || msg.type === 'drag';
+                if (canDrop && window.gestureSocket.bufferedAmount > 65536) return; window.gestureSocket.send(typeof msg === 'string' ? msg : JSON.stringify(msg));
             }
         }
 
@@ -1645,7 +2657,7 @@
                         const norm = toNorm(state.lastValidSmoothedCoords.x, state.lastValidSmoothedCoords.y);
                         sendToBackend({ type: 'move', x: norm.x, y: norm.y }, true);
                     }
-                    state.isDragging = false;
+                    state.isMouseHeld = false;
                     state.dragTarget = null;
                 }
             }
@@ -1711,13 +2723,14 @@
                 sendToBackend({ type: 'drag', x: norm.x, y: norm.y });
             } else if (detail.type === 'scroll' && detail.direction) {
                 const now = performance.now();
-                if (now - lastScrollSentTime >= 120) {
+                if (now - lastScrollSentTime >= CONFIG.scrollSendIntervalMs) {
                     lastScrollSentTime = now;
                     let dir = detail.direction;
                     if (CONFIG.scrollInverted) {
                         dir = dir === 'up' ? 'down' : 'up';
                     }
-                    sendToBackend({ type: 'scroll', direction: dir });
+                    const speed = Math.min(3, Math.abs(detail.deltaY) / CONFIG.scrollDeltaThreshold);
+                    sendToBackend({ type: 'scroll', direction: dir, speed });
                 }
             }
             // 'click' is handled by 'gesture-click'
