@@ -80,8 +80,18 @@ function connectWebSocket() {
         };
 
         socket.onclose = () => {
+            state.serverPaused = false;
             window.gestureSocket = null;
             scheduleReconnect();
+        };
+
+        socket.onmessage = (event) => {
+            try {
+                const msg = JSON.parse(event.data);
+                if (msg.type === 'state') state.serverPaused = msg.paused === true;
+            } catch (err) {
+                console.warn('Bad message from server:', err);
+            }
         };
 
         socket.onerror = () => {

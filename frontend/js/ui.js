@@ -50,9 +50,10 @@ export function updateTelemetryUI(label, gesture = null, isWarn = false) {
     state.badgeBackend.textContent = isBackendUp ? 'Bridge: Connected' : 'Bridge: Offline';
     state.badgeBackend.classList.toggle('is-ok', isBackendUp);
 
-    state.badgeControl.textContent = state.controlEnabled ? 'Control: Active' : 'Control: Paused';
-    state.badgeControl.classList.toggle('is-ok', state.controlEnabled);
-    state.badgeControl.classList.toggle('is-paused', !state.controlEnabled);
+    const isActive = state.controlEnabled && !state.serverPaused;
+    state.badgeControl.textContent = isActive ? 'Control: Active' : 'Control: Paused';
+    state.badgeControl.classList.toggle('is-ok', isActive);
+    state.badgeControl.classList.toggle('is-paused', !isActive);
 }
 
 // --------------------------------------------------------------------------

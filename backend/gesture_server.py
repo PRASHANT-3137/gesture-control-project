@@ -35,6 +35,7 @@ dragging = False
 last_drag_time = 0.0
 failsafe_active = False
 paused = False
+sent_state = None
 
 
 def toggle_pause():
@@ -158,10 +159,13 @@ async def handle_gesture(data):
 async def background_loop():
     """Applies only the newest cursor position at a fixed rate, and releases
     the mouse button if drag messages stop arriving."""
-    global target, applied
+    global target, applied, sent_state
     interval = 1.0 / LOOP_HZ
     while True:
         try:
+            if active_client is not None and sent_state != (active_client, paused):
+                sent_state = (active_client, paused)
+                await active_client.send(json.dumps({"type": "state", "paused": paused}))
             if paused:
                 target = applied = None   # no cursor jump on resume
                 end_drag()
