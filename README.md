@@ -82,7 +82,7 @@ You can use Live Server instead of step 4, as long as it runs on port 5500. Open
 
 - Move the mouse to the **top-left corner** of the screen to pause mouse control.
 - **G** pauses gestures, but only while the browser page has keyboard focus.
-- **Ctrl + Alt + P** pauses from any app. The page badge does not show this; check the server terminal.
+- **Ctrl + Alt + P** pauses from any app, and the page badge shows **Paused**.
 - Only one page can control the mouse at a time.
 - The server accepts web pages only from `localhost:5500` and `127.0.0.1:5500`.
 - Press **Ctrl+C** in the server terminal to stop it.
