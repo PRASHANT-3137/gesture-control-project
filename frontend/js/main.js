@@ -1,3 +1,6 @@
+import { CONFIG } from "./config.js";
+import { OneEuroFilter } from "./filter.js";
+import { calculateDistance, clamp, mapLandmarkToScreen } from "./geometry.js";
 import {
     HandLandmarker,
     FilesetResolver
@@ -6,46 +9,6 @@ import {
 // --------------------------------------------------------------------------
 // CONFIGURATION & TUNED CONSTANTS
 // --------------------------------------------------------------------------
-const CONFIG = {
-    minHandConfidence: 0.50,
-    minPalmNorm: 0.03,           // Minimum distance (hand too far)
-    maxPalmNorm: 0.55,           // Maximum distance (hand too close)
-    minHandShapeRatio: 0.3,      // Minimum hand length-to-width ratio
-    maxHandShapeRatio: 5.0,      // Maximum hand length-to-width ratio
-    fingerExtensionRatio: 1.15,  // Tip-to-wrist must exceed PIP-to-wrist * ratio
-    minPinchThresholdPx: 28,     // Minimum pinch threshold in canvas pixels
-    pinchThresholdScale: 0.38,   // Dynamic pinch threshold = palmSize * 0.38
-    pinchReleaseMultiplier: 1.3, // Release threshold = engage * 1.3
-    pinchConsecutiveFrames: 2,   // Consecutive frames to start pinch
-    pinchButtonMargin: 0.75,     // Closer finger must be < 75% of the other's distance to win instantly
-    pinchDisambiguationFrames: 5,// Extra frames to wait when left/right is ambiguous
-    firmPinchRatio: 0.6,         // Firm pinch (tight touch) is never turned into a fist/drag
-    gracePeriodFrames: 3,        // Dropped frames absorbed before hiding cursor
-
-    // Screen deadzone margins (compensated for 16:9 vs 4:3 aspect ratio)
-    deadzoneMarginX: 0.12,
-    deadzoneMarginY: 0.08,
-
-    // One Euro Filter parameters
-    oneEuroMinCutoff: 1.2,
-    oneEuroBeta: 0.045,
-    oneEuroDCutoff: 1.0,
-
-    // Click timing & interaction
-    clickHoldThresholdMs: 800,   // Max tap duration; longer holds produce no click on release
-    pinchDebounceMs: 200,        // Cooldown after pinch release before starting next pinch
-    clickLookbackMs: 120,        // Pointer history lookback for pinch anchor
-    dragLookbackMs: 200,         // Pointer history lookback for fist drag grab point
-    fistHoldMs: 150,             // Continuous hold time before fist becomes drag
-    scrollSpeedMultiplier: 40,
-    scrollDeltaThreshold: 0.015,
-    scrollSendIntervalMs: 120,   // Minimum interval between backend scroll messages
-    scrollInverted: false,
-
-    // Pointer history
-    pointerHistoryMs: 500,       // How long to keep smoothed positions
-    pointerHistoryMaxGapMs: 150  // Max allowed gap when looking up a past position
-};
 
 // --------------------------------------------------------------------------
 // AUDIO SYNTHESIZER (click feedback)
@@ -94,51 +57,6 @@ btnMute.addEventListener("click", () => {
 // --------------------------------------------------------------------------
 // ONE EURO FILTER (Casiez et al. 2012)
 // --------------------------------------------------------------------------
-class OneEuroFilter {
-    constructor(minCutoff = 1.0, beta = 0.0, dCutoff = 1.0) {
-        this.minCutoff = minCutoff;
-        this.beta = beta;
-        this.dCutoff = dCutoff;
-        this.xPrev = null;
-        this.dxPrev = 0;
-        this.tPrev = null;
-    }
-
-    alpha(cutoff, dt) {
-        const tau = 1.0 / (2 * Math.PI * cutoff);
-        return 1.0 / (1.0 + tau / dt);
-    }
-
-    filter(x, timestamp) {
-        if (this.tPrev === null) {
-            this.xPrev = x;
-            this.dxPrev = 0;
-            this.tPrev = timestamp;
-            return x;
-        }
-
-        const dt = Math.max((timestamp - this.tPrev) / 1000.0, 0.001);
-        this.tPrev = timestamp;
-
-        const dx = (x - this.xPrev) / dt;
-        const alphaD = this.alpha(this.dCutoff, dt);
-        const dxHat = alphaD * dx + (1 - alphaD) * this.dxPrev;
-        this.dxPrev = dxHat;
-
-        const cutoff = this.minCutoff + this.beta * Math.abs(dxHat);
-        const alphaHat = this.alpha(cutoff, dt);
-        const xHat = alphaHat * x + (1 - alphaHat) * this.xPrev;
-        this.xPrev = xHat;
-
-        return xHat;
-    }
-
-    reset() {
-        this.xPrev = null;
-        this.dxPrev = 0;
-        this.tPrev = null;
-    }
-}
 
 // --------------------------------------------------------------------------
 // GLOBAL PIPELINE STATE
@@ -342,33 +260,12 @@ async function startWebcam() {
 // --------------------------------------------------------------------------
 // 3. MATHEMATICAL HELPERS & SCREEN MAPPING
 // --------------------------------------------------------------------------
-function calculateDistance(lm1, lm2, width = 1, height = 1) {
-    const dx = (lm1.x - lm2.x) * width;
-    const dy = (lm1.y - lm2.y) * height;
-    return Math.sqrt(dx * dx + dy * dy);
-}
 
-function clamp(val, min, max) {
-    return Math.max(min, Math.min(max, val));
-}
 
 /**
  * Maps camera landmarks to viewport pixels with separate X & Y margins
  * to handle 16:9 screen vs 4:3 camera aspect ratios.
  */
-function mapLandmarkToScreen(normX, normY) {
-    const mirroredX = 1 - normX;
-    const marginX = CONFIG.deadzoneMarginX;
-    const marginY = CONFIG.deadzoneMarginY;
-
-    const mappedNormX = clamp((mirroredX - marginX) / (1 - 2 * marginX), 0, 1);
-    const mappedNormY = clamp((normY - marginY) / (1 - 2 * marginY), 0, 1);
-
-    return {
-        x: mappedNormX * window.innerWidth,
-        y: mappedNormY * window.innerHeight
-    };
-}
 
 // --------------------------------------------------------------------------
 // 4. HAND & DISTANCE VALIDATION
