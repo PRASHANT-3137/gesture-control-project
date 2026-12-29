@@ -196,21 +196,22 @@ function processFrame(now) {
         }
     }
 }
-function scheduleNextFrame() {
-    if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
-        state.video.requestVideoFrameCallback(predictLoop);
-    } else {
-        window.requestAnimationFrame(predictLoop);   // fallback for older browsers
-    }
-}
-function predictLoop() {
+// A worker timer keeps ticking when the tab is hidden or minimized
+const ticker = new Worker(URL.createObjectURL(new Blob(
+    ["setInterval(() => postMessage(0), 33);"],
+    { type: "text/javascript" }
+)));
+
+function runFrame() {
     try {
         processFrame(performance.now());
     } catch (err) {
-        // One bad frame must not stop tracking for good
         console.error("Frame error:", err);
     }
-    scheduleNextFrame();
+}
+
+function predictLoop() {
+    ticker.onmessage = runFrame;
 }
 
 // Initialize pipeline
