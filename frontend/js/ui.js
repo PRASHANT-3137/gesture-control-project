@@ -4,10 +4,11 @@ import { clamp } from "./geometry.js";
 import { sfx } from "./sound.js";
 import { backendOpen } from "./bridge.js";
 
-let response = 1.2;
+let response = Number(localStorage.getItem("response")) || 1.2;
 
 function changeResponse(step) {
     response = Math.min(2.2, Math.max(0.2, response + step));
+    localStorage.setItem("response", response);
     [state.filterX, state.filterY, state.dragFilterX, state.dragFilterY]
         .forEach(filter => filter.minCutoff = response);
     document.getElementById("response-value").textContent =
@@ -16,6 +17,7 @@ function changeResponse(step) {
 
 document.getElementById("btn-less").addEventListener("click", () => changeResponse(-0.2));
 document.getElementById("btn-more").addEventListener("click", () => changeResponse(0.2));
+changeResponse(0); // apply the saved value on load
 
 // Visual-only telemetry updater
 export function updateTelemetryUI(label, gesture = null, isWarn = false) {
