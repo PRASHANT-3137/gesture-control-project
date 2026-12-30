@@ -20,7 +20,7 @@ export const CONFIG = {
 
     // One Euro Filter parameters
     oneEuroMinCutoff: 1.2,
-    oneEuroBeta: 0.045,
+    oneEuroBeta: 0.01,
     oneEuroDCutoff: 1.0,
 
     // Click timing & interaction
@@ -30,7 +30,7 @@ export const CONFIG = {
     dragLookbackMs: 200,         // Pointer history lookback for fist drag grab point
     fistHoldMs: 150,             // Continuous hold time before fist becomes drag
     scrollSpeedMultiplier: 40,
-    scrollDeltaThreshold: 0.015,
+    scrollDeltaThreshold: 0.02,
     scrollSendIntervalMs: 120,   // Minimum interval between backend scroll messages
     scrollInverted: false,
 
