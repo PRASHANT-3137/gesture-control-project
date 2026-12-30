@@ -21,7 +21,7 @@
 <script type="module">
 import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/vision_bundle.js";
 
-const LABELS = ["open", "left_pinch", "right_pinch", "fist", "other"];
+const LABELS = ["open", "left_pinch", "right_pinch", "fist", "other", "scroll"];
 const PER_RUN = 170;      // samples per click
 const GAP_MS = 100;       // 10 samples per second
 const $ = id => document.getElementById(id);
@@ -104,3 +104,4 @@ try {
 </script>
 </body>
 </html>
+

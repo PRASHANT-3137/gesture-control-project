@@ -8,6 +8,8 @@ import { backendOpen, backendActive, sendToBackend, toNorm } from "./bridge.js";
 import { calculateDistance, clamp, mapLandmarkToScreen, getPinchThreshold } from "./geometry.js";
 import { drawLandmarks } from "./drawing.js";
 import { validateHandAndDistance, classifyGestureRaw } from "./gestures.js";
+import { showPrediction, hidePrediction } from "./mlLabel.js";
+import { classifyWithModel, resetMlGesture } from "./mlGesture.js";
 
 // --------------------------------------------------------------------------
 // CONFIGURATION & TUNED CONSTANTS
@@ -56,8 +58,10 @@ function processFrame(now) {
         const landmarks = validation.landmarks;
         state.lastValidLandmarks = landmarks;
 
+        showPrediction(landmarks, video.videoWidth, video.videoHeight);
+
         // 1. Classify gesture
-        const gesture = classifyGestureRaw(landmarks, canvas.width, canvas.height);
+        const gesture = classifyWithModel(landmarks, video, canvas, now);
         state.activeGesture = gesture;
         state.lastValidGesture = gesture;
         if (calibrationSamples) {
@@ -108,6 +112,7 @@ function processFrame(now) {
             const smoothY = state.filterY.filter(rawCoords.y, now);
             smoothedCoords = { x: smoothX, y: smoothY };
         }
+        if (gesture.freeze && state.lastValidSmoothedCoords) smoothedCoords = state.lastValidSmoothedCoords;
         state.smoothedCoords = smoothedCoords;
         state.lastValidSmoothedCoords = smoothedCoords;
 
@@ -136,6 +141,8 @@ function processFrame(now) {
 
     } else {
         // Hand lost
+        hidePrediction();
+        resetMlGesture();
         if (backendActive() && state.isCursorDragging && state.lastDragCoords) {
             const norm = toNorm(state.lastDragCoords.x, state.lastDragCoords.y);
             sendToBackend({ type: 'move', x: norm.x, y: norm.y });
@@ -218,3 +225,4 @@ function predictLoop() {
 
 
 startPipeline(predictLoop);
+
